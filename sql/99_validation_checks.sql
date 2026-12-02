@@ -1024,3 +1024,318 @@ SELECT
 FROM validation_checks
 
 ORDER BY check_order;
+
+-- ============================================================
+-- PHASE 4: DASHBOARD MART VALIDATION
+-- ============================================================
+
+
+WITH checks AS (
+
+
+    -- ========================================================
+    -- MART 01: EXECUTIVE MONTHLY
+    -- ========================================================
+
+    SELECT
+        'M01 reporting months' AS check_name,
+        COUNT(*)::numeric AS actual_value,
+        18::numeric AS expected_value
+    FROM mart_executive_monthly
+
+
+    UNION ALL
+
+
+    SELECT
+        'M01 latest active subscribers',
+        active_subscribers::numeric,
+        1697::numeric
+    FROM mart_executive_monthly
+    WHERE month_start = '2026-08-01'
+
+
+    UNION ALL
+
+
+    SELECT
+        'M01 latest MRR',
+        mrr::numeric,
+        9617936.00::numeric
+    FROM mart_executive_monthly
+    WHERE month_start = '2026-08-01'
+
+
+    -- ========================================================
+    -- MART 02: ACQUISITION CHANNEL
+    -- ========================================================
+
+    UNION ALL
+
+
+    SELECT
+        'M02 acquisition channels',
+        COUNT(*)::numeric,
+        10::numeric
+    FROM mart_acquisition_channel
+
+
+    UNION ALL
+
+
+    SELECT
+        'M02 total touchpoints',
+        SUM(touchpoints)::numeric,
+        18992::numeric
+    FROM mart_acquisition_channel
+
+
+    UNION ALL
+
+
+    SELECT
+        'M02 paid subscribers',
+        SUM(paid_subscribers)::numeric,
+        2795::numeric
+    FROM mart_acquisition_channel
+
+
+    UNION ALL
+
+
+    SELECT
+        'M02 current individual subscribers',
+        SUM(current_subscribers)::numeric,
+        1629::numeric
+    FROM mart_acquisition_channel
+
+
+    UNION ALL
+
+
+    SELECT
+        'M02 observed payment value',
+        SUM(observed_successful_payment_value)::numeric,
+        11883940.00::numeric
+    FROM mart_acquisition_channel
+
+
+    -- ========================================================
+    -- MART 03: RETENTION COHORT
+    -- ========================================================
+
+    UNION ALL
+
+
+    SELECT
+        'M03 original paid cohorts',
+        SUM(cohort_size)::numeric,
+        2872::numeric
+    FROM mart_retention_cohort
+    WHERE months_since_acquisition = 0
+
+
+    UNION ALL
+
+
+    SELECT
+        'M03 August active subscribers',
+        SUM(active_subscribers)::numeric,
+        1697::numeric
+    FROM mart_retention_cohort
+    WHERE observation_month = '2026-08-01'
+
+
+    -- ========================================================
+    -- MART 04: COMMERCIAL PORTFOLIO
+    -- ========================================================
+
+    UNION ALL
+
+
+    SELECT
+        'M04 configured plans',
+        COUNT(*)::numeric,
+        18::numeric
+    FROM mart_commercial_portfolio
+
+
+    UNION ALL
+
+
+    SELECT
+        'M04 active subscribers',
+        SUM(active_subscribers)::numeric,
+        1697::numeric
+    FROM mart_commercial_portfolio
+
+
+    UNION ALL
+
+
+    SELECT
+        'M04 current MRR',
+        SUM(current_mrr)::numeric,
+        9617936.00::numeric
+    FROM mart_commercial_portfolio
+
+
+    UNION ALL
+
+
+    SELECT
+        'M04 payment attempts',
+        SUM(payment_attempts)::numeric,
+        13259::numeric
+    FROM mart_commercial_portfolio
+
+
+    UNION ALL
+
+
+    SELECT
+        'M04 inbound migrations',
+        SUM(inbound_plan_changes)::numeric,
+        368::numeric
+    FROM mart_commercial_portfolio
+
+
+    UNION ALL
+
+
+    SELECT
+        'M04 outbound migrations',
+        SUM(outbound_plan_changes)::numeric,
+        368::numeric
+    FROM mart_commercial_portfolio
+
+
+    -- ========================================================
+    -- MART 05: ENTERPRISE ACCOUNTS
+    -- ========================================================
+
+    UNION ALL
+
+
+    SELECT
+        'M05 organisation universe',
+        COUNT(*)::numeric,
+        100::numeric
+    FROM mart_enterprise_accounts
+
+
+    UNION ALL
+
+
+    SELECT
+        'M05 current enterprise accounts',
+        COUNT(*) FILTER (
+            WHERE relationship_status = 'Current'
+        )::numeric,
+        68::numeric
+    FROM mart_enterprise_accounts
+
+
+    UNION ALL
+
+
+    SELECT
+        'M05 active enterprise seats',
+        SUM(current_active_seats)::numeric,
+        32742::numeric
+    FROM mart_enterprise_accounts
+
+
+    UNION ALL
+
+
+    SELECT
+        'M05 enterprise MRR',
+        SUM(current_mrr)::numeric,
+        8600726.62::numeric
+    FROM mart_enterprise_accounts
+
+
+    -- ========================================================
+    -- MART 06: PAYMENT HEALTH
+    -- ========================================================
+
+    UNION ALL
+
+
+    SELECT
+        'M06 payment attempts',
+        COUNT(*)::numeric,
+        13259::numeric
+    FROM mart_payment_health
+
+
+    UNION ALL
+
+
+    SELECT
+        'M06 successful payments',
+        SUM(successful_payment_flag)::numeric,
+        12817::numeric
+    FROM mart_payment_health
+
+
+    UNION ALL
+
+
+    SELECT
+        'M06 failed payments',
+        SUM(failed_payment_flag)::numeric,
+        442::numeric
+    FROM mart_payment_health
+
+
+    UNION ALL
+
+
+    SELECT
+        'M06 past-due episodes',
+        COUNT(*) FILTER (
+            WHERE started_past_due_episode = TRUE
+        )::numeric,
+        394::numeric
+    FROM mart_payment_health
+
+
+    UNION ALL
+
+
+    SELECT
+        'M06 recovered past-due episodes',
+        COUNT(*) FILTER (
+            WHERE started_past_due_episode = TRUE
+              AND past_due_recovered = TRUE
+        )::numeric,
+        394::numeric
+    FROM mart_payment_health
+
+)
+
+
+SELECT
+
+    check_name,
+
+    actual_value,
+
+    expected_value,
+
+    CASE
+
+        WHEN ROUND(actual_value, 2)
+           = ROUND(expected_value, 2)
+
+        THEN 'PASS'
+
+        ELSE 'FAIL'
+
+    END AS status
+
+FROM checks
+
+ORDER BY check_name;
