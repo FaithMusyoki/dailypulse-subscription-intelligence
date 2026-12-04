@@ -2,6 +2,8 @@
 
 > **An end-to-end subscription intelligence system for a fictional East African digital media company — connecting acquisition, subscriber lifecycle, recurring revenue, enterprise growth and payment health in one analytical environment.**
 
+### [View the Live Dashboard →](https://dailypulse-subscription-intelligence-maxf82j43xdp6fsugb8pb2.streamlit.app/)
+
 ![DAILYPULSE MEDIA Subscription Intelligence Dashboard](docs/assets/dashboard-overview.png)
 ---
 
